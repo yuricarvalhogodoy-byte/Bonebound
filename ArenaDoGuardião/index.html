@@ -1,0 +1,1246 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Arena do Guardião</title>
+
+<style>
+
+/* CONFIGURAÇÕES GERAIS */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #151522;
+    color: white;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+}
+
+
+/* MENU */
+
+.menu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 25px;
+    height: 100vh;
+}
+
+.protagonista {
+    width: 420px;
+    max-width: 80%;
+    image-rendering: pixelated;
+}
+
+.botao-imagem {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+.botao-imagem img {
+    width: 300px;
+    max-width: 75vw;
+    height: auto;
+    image-rendering: pixelated;
+}
+
+
+/* CONFIGURAÇÕES */
+
+.configuracoes {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: #151522;
+    z-index: 10;
+
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+}
+
+.configuracoes button {
+    padding: 12px 25px;
+    background: #383850;
+    color: white;
+    border: 3px solid #777799;
+    cursor: pointer;
+}
+
+
+/* TELA DO JOGO */
+
+.tela-arena {
+    display: none;
+    width: 100%;
+    height: 100vh;
+}
+
+.jogo {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+}
+
+
+/* ARENA: 75% */
+
+.arena {
+    position: relative;
+    width: 100%;
+    height: 75%;
+    flex-shrink: 0;
+
+    background-image: url("imagens/arena.png");
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    border: 4px solid #777799;
+    overflow: hidden;
+}
+
+
+/* PERSONAGEM */
+
+.personagem {
+    position: absolute;
+
+    width: 99px;
+    height: 99px;
+
+    left: 0;
+    top: 0;
+
+    transform-origin: center bottom;
+}
+
+.personagem img {
+    position: absolute;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+
+#spriteBase {
+    z-index: 1;
+}
+
+#spriteAtaque {
+    z-index: 2;
+    display: none;
+
+    /* ATAQUE UM POUCO À FRENTE */
+    left: 35px;
+}
+
+
+/* JOYSTICK */
+
+.joystick {
+    display: none;
+
+    position: absolute;
+    bottom: 15px;
+    left: 20px;
+
+    width: 110px;
+    height: 110px;
+
+    border: 4px solid #aaaacc;
+    border-radius: 50%;
+    background: #383850aa;
+
+    touch-action: none;
+    z-index: 5;
+}
+
+.joystick-centro {
+    position: absolute;
+
+    width: 45px;
+    height: 45px;
+
+    background: #aaaacc;
+    border-radius: 50%;
+
+    top: 50%;
+    left: 50%;
+
+    transform: translate(-50%, -50%);
+}
+
+
+/* AVISOS */
+
+.aviso {
+    display: none;
+
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+
+    padding: 8px 12px;
+    background: #151522dd;
+    border: 2px solid #777799;
+    border-radius: 6px;
+
+    font-size: 13px;
+    text-align: center;
+
+    z-index: 8;
+    max-width: 90%;
+}
+
+
+/* CONTROLES: 25% */
+
+.controles {
+    width: 100%;
+    height: 25%;
+    flex-shrink: 0;
+
+    background: #252535;
+    border-top: 4px solid #777799;
+
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    justify-items: center;
+
+    gap: 10px;
+    padding: 12px;
+}
+
+.acao {
+    width: 100%;
+    max-width: 180px;
+    min-height: 55px;
+
+    background: #383850;
+    color: white;
+
+    border: 3px solid #777799;
+    border-radius: 5px;
+
+    font-size: 15px;
+    font-weight: bold;
+
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.acao:hover {
+    background: #505070;
+}
+
+.acao:active {
+    background: #65658a;
+}
+
+
+/* CELULAR */
+
+@media(max-width: 600px) {
+
+    .controles {
+        gap: 5px;
+        padding: 6px;
+    }
+
+    .acao {
+        font-size: 11px;
+        padding: 5px 2px;
+        min-height: 48px;
+        border-width: 2px;
+    }
+
+    .personagem {
+        width: 90px;
+        height: 90px;
+    }
+
+}
+
+</style>
+</head>
+
+
+<body>
+
+
+<!-- MENU INICIAL -->
+
+<div class="menu" id="menu">
+
+    <img
+        src="imagens/ProtaMenu.png"
+        class="protagonista"
+        alt="Protagonista"
+    >
+
+    <button class="botao-imagem" id="botaoJogar">
+        <img src="imagens/PlayButton.png" alt="Jogar">
+    </button>
+
+    <button class="botao-imagem" id="botaoConfig">
+        <img src="imagens/ConfigButton.png" alt="Configurações">
+    </button>
+
+</div>
+
+
+<!-- CONFIGURAÇÕES -->
+
+<div class="configuracoes" id="configuracoes">
+
+    <h1>CONFIGURAÇÕES</h1>
+
+    <button id="alternarJoystick">
+        JOYSTICK: DESATIVADO
+    </button>
+
+    <button id="voltarMenu">
+        VOLTAR
+    </button>
+
+</div>
+
+
+<!-- JOGO -->
+
+<div class="tela-arena" id="telaArena">
+
+    <div class="jogo">
+
+
+        <!-- ARENA -->
+
+        <div class="arena" id="arena">
+
+            <div class="aviso" id="aviso"></div>
+
+
+            <!-- PERSONAGEM -->
+
+            <div class="personagem" id="personagem">
+
+                <img id="spriteBase" alt="Personagem">
+
+                <img id="spriteAtaque" alt="Ataque">
+
+            </div>
+
+
+            <!-- JOYSTICK -->
+
+            <div class="joystick" id="joystick">
+
+                <div
+                    class="joystick-centro"
+                    id="joystickCentro">
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- CONTROLES -->
+
+        <div class="controles">
+
+            <button class="acao" id="botaoAtacar">
+                ATACAR
+            </button>
+
+            <button class="acao" id="botaoDefender">
+                DEFENDER
+            </button>
+
+            <button class="acao" id="botaoPular">
+                PULAR
+            </button>
+
+            <button class="acao" id="botaoItens">
+                ITENS
+            </button>
+
+            <button class="acao" id="botaoEspecial">
+                ESPECIAL
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+
+/* =====================================
+   1. ELEMENTOS DO HTML
+===================================== */
+
+const menu = document.getElementById("menu");
+const telaArena = document.getElementById("telaArena");
+const configuracoes = document.getElementById("configuracoes");
+
+const jogar = document.getElementById("botaoJogar");
+const config = document.getElementById("botaoConfig");
+
+const voltarMenu = document.getElementById("voltarMenu");
+const alternarJoystick = document.getElementById("alternarJoystick");
+
+const arena = document.getElementById("arena");
+const personagem = document.getElementById("personagem");
+
+const spriteBase = document.getElementById("spriteBase");
+const spriteAtaque = document.getElementById("spriteAtaque");
+
+const joystick = document.getElementById("joystick");
+const joystickCentro = document.getElementById("joystickCentro");
+
+const aviso = document.getElementById("aviso");
+
+
+/* =====================================
+   2. ARQUIVOS DOS SPRITES
+===================================== */
+
+const sprites = {
+
+    parado: "imagens/protagonista/parado.png",
+
+    andar: [
+        "imagens/protagonista/andar1.png",
+        "imagens/protagonista/andar2.png"
+    ],
+
+    pulo: [
+        "imagens/protagonista/pulo1.png",
+        "imagens/protagonista/pulo2.png",
+        "imagens/protagonista/pulo3.png",
+        "imagens/protagonista/pulo4.png"
+    ],
+
+    ataque: [
+        "imagens/protagonista/ataque1.png",
+        "imagens/protagonista/ataque2.png",
+        "imagens/protagonista/ataque3.png",
+        "imagens/protagonista/ataque4.png"
+    ]
+
+};
+
+
+/* =====================================
+   3. CARREGAR AS IMAGENS
+===================================== */
+
+const imagensCarregadas = {};
+
+function carregarImagem(caminho) {
+
+    return new Promise(function(resolve) {
+
+        const imagem = new Image();
+
+        imagem.onload = function() {
+
+            imagensCarregadas[caminho] = true;
+
+            resolve();
+
+        };
+
+        imagem.onerror = function() {
+
+            imagensCarregadas[caminho] = false;
+
+            console.error("Imagem não encontrada: " + caminho);
+
+            resolve();
+
+        };
+
+        imagem.src = caminho;
+
+    });
+
+}
+
+
+let framesAndar = [];
+let framesPulo = [];
+let framesAtaque = [];
+
+let spritesProntos = false;
+
+
+async function carregarTodosOsSprites() {
+
+    const todosOsCaminhos = [
+        sprites.parado,
+        ...sprites.andar,
+        ...sprites.pulo,
+        ...sprites.ataque
+    ];
+
+    await Promise.all(
+        todosOsCaminhos.map(carregarImagem)
+    );
+
+
+    framesAndar = sprites.andar.filter(function(caminho) {
+        return imagensCarregadas[caminho] === true;
+    });
+
+    framesPulo = sprites.pulo.filter(function(caminho) {
+        return imagensCarregadas[caminho] === true;
+    });
+
+    framesAtaque = sprites.ataque.filter(function(caminho) {
+        return imagensCarregadas[caminho] === true;
+    });
+
+
+    spritesProntos = true;
+
+}
+
+
+/* =====================================
+   4. TROCAR A IMAGEM DO PERSONAGEM
+===================================== */
+
+let spriteAtual = "";
+
+
+function trocarSpriteBase(caminho) {
+
+    if (!caminho) return;
+
+    if (imagensCarregadas[caminho] !== true) return;
+
+    if (spriteAtual !== caminho) {
+
+        spriteBase.src = caminho;
+
+        spriteAtual = caminho;
+
+    }
+
+}
+
+
+/* =====================================
+   5. AVISOS
+===================================== */
+
+let temporizadorAviso;
+
+function avisar(mensagem) {
+
+    aviso.textContent = mensagem;
+
+    aviso.style.display = "block";
+
+    clearTimeout(temporizadorAviso);
+
+    temporizadorAviso = setTimeout(function() {
+
+        aviso.style.display = "none";
+
+    }, 3500);
+
+}
+
+
+/* =====================================
+   6. MENU E CONFIGURAÇÕES
+===================================== */
+
+jogar.addEventListener("pointerdown", function() {
+
+    jogar.querySelector("img").src = "imagens/PPlayButton.png";
+
+});
+
+jogar.addEventListener("pointerup", function() {
+
+    jogar.querySelector("img").src = "imagens/PlayButton.png";
+
+});
+
+jogar.addEventListener("pointerleave", function() {
+
+    jogar.querySelector("img").src = "imagens/PlayButton.png";
+
+});
+
+
+config.addEventListener("pointerdown", function() {
+
+    config.querySelector("img").src = "imagens/PConfigButton.png";
+
+});
+
+config.addEventListener("pointerup", function() {
+
+    config.querySelector("img").src = "imagens/ConfigButton.png";
+
+});
+
+config.addEventListener("pointerleave", function() {
+
+    config.querySelector("img").src = "imagens/ConfigButton.png";
+
+});
+
+
+config.addEventListener("click", function() {
+
+    menu.style.display = "none";
+
+    configuracoes.style.display = "flex";
+
+});
+
+
+voltarMenu.addEventListener("click", function() {
+
+    configuracoes.style.display = "none";
+
+    menu.style.display = "flex";
+
+});
+
+
+/* =====================================
+   7. JOYSTICK
+===================================== */
+
+let joystickAtivo = false;
+let joystickSegurado = false;
+
+let joystickX = 0;
+let joystickY = 0;
+
+let gatilhoPuloJoystick = false;
+
+
+alternarJoystick.addEventListener("click", function() {
+
+    joystickAtivo = !joystickAtivo;
+
+    if (joystickAtivo) {
+
+        joystick.style.display = "block";
+
+        alternarJoystick.textContent = "JOYSTICK: ATIVADO";
+
+    } else {
+
+        joystick.style.display = "none";
+
+        alternarJoystick.textContent = "JOYSTICK: DESATIVADO";
+
+        soltarJoystick();
+
+    }
+
+});
+
+
+function atualizarJoystick(evento) {
+
+    const area = joystick.getBoundingClientRect();
+
+    const centroX = area.left + area.width / 2;
+
+    const centroY = area.top + area.height / 2;
+
+    let x = evento.clientX - centroX;
+
+    let y = evento.clientY - centroY;
+
+    const limite = 32;
+
+    const distancia = Math.sqrt(x * x + y * y);
+
+    if (distancia > limite) {
+
+        x = (x / distancia) * limite;
+
+        y = (y / distancia) * limite;
+
+    }
+
+    joystickX = x / limite;
+
+    joystickY = y / limite;
+
+
+    if (joystickY < -0.7 && !gatilhoPuloJoystick) {
+
+        pular();
+
+        gatilhoPuloJoystick = true;
+
+    }
+
+    if (joystickY > -0.3) {
+
+        gatilhoPuloJoystick = false;
+
+    }
+
+
+    joystickCentro.style.transform =
+        "translate(calc(-50% + " + x + "px), calc(-50% + " + y + "px))";
+
+}
+
+
+joystick.addEventListener("pointerdown", function(evento) {
+
+    if (!joystickAtivo) return;
+
+    joystickSegurado = true;
+
+    joystick.setPointerCapture(evento.pointerId);
+
+    atualizarJoystick(evento);
+
+});
+
+
+joystick.addEventListener("pointermove", function(evento) {
+
+    if (!joystickSegurado) return;
+
+    atualizarJoystick(evento);
+
+});
+
+
+function soltarJoystick() {
+
+    joystickSegurado = false;
+
+    joystickX = 0;
+
+    joystickY = 0;
+
+    gatilhoPuloJoystick = false;
+
+    joystickCentro.style.transform = "translate(-50%, -50%)";
+
+}
+
+
+joystick.addEventListener("pointerup", soltarJoystick);
+
+joystick.addEventListener("pointercancel", soltarJoystick);
+
+joystick.addEventListener("lostpointercapture", soltarJoystick);
+
+
+/* =====================================
+   8. TECLADO
+===================================== */
+
+const teclas = {};
+
+
+window.addEventListener("keydown", function(evento) {
+
+    if (!jogoAtivo) return;
+
+    const tecla = evento.key.toLowerCase();
+
+    if (["a", "d", "w", "s", " "].includes(tecla)) {
+
+        evento.preventDefault();
+
+    }
+
+    teclas[tecla] = true;
+
+
+    if (
+        (tecla === "w" || evento.code === "Space")
+        && !evento.repeat
+    ) {
+
+        pular();
+
+    }
+
+});
+
+
+window.addEventListener("keyup", function(evento) {
+
+    const tecla = evento.key.toLowerCase();
+
+    teclas[tecla] = false;
+
+});
+
+
+window.addEventListener("blur", function() {
+
+    Object.keys(teclas).forEach(function(tecla) {
+
+        teclas[tecla] = false;
+
+    });
+
+    soltarJoystick();
+
+});
+
+
+/* =====================================
+   9. POSIÇÃO DO PERSONAGEM
+===================================== */
+
+let x = 100;
+
+const VELOCIDADE = 220;
+
+const CHAO_RECUO = 8;
+
+
+function limitar(valor, minimo, maximo) {
+
+    return Math.max(minimo, Math.min(valor, maximo));
+
+}
+
+
+/* =====================================
+   10. PULO
+===================================== */
+
+let pulando = false;
+
+let tempoPulo = 0;
+
+const DURACAO_PULO = 0.62;
+
+const ALTURA_PULO = 75;
+
+
+function pular() {
+
+    if (!jogoAtivo) return;
+
+    if (pulando) return;
+
+    pulando = true;
+
+    tempoPulo = 0;
+
+}
+
+
+/* =====================================
+   11. ATAQUE
+===================================== */
+
+let atacando = false;
+
+
+function atacar() {
+
+    if (!jogoAtivo) return;
+
+    if (atacando) return;
+
+    if (framesAtaque.length === 0) {
+
+        avisar("Não encontrei os PNGs de ataque!");
+
+        return;
+
+    }
+
+
+    atacando = true;
+
+    let quadro = 0;
+
+
+    spriteAtaque.src = framesAtaque[quadro];
+
+    spriteAtaque.style.display = "block";
+
+
+    const animacao = setInterval(function() {
+
+        quadro++;
+
+
+        if (quadro >= framesAtaque.length) {
+
+            clearInterval(animacao);
+
+            spriteAtaque.style.display = "none";
+
+            atacando = false;
+
+        } else {
+
+            spriteAtaque.src = framesAtaque[quadro];
+
+        }
+
+    }, 120);
+
+}
+
+
+document.getElementById("botaoAtacar").addEventListener("click", atacar);
+
+
+/* =====================================
+   12. BOTÃO PULAR
+===================================== */
+
+document.getElementById("botaoPular").addEventListener("click", pular);
+
+
+/* =====================================
+   13. OUTROS BOTÕES
+===================================== */
+
+document.getElementById("botaoDefender").addEventListener("click", function() {
+
+    avisar("Sistema de defesa ainda não implementado.");
+
+});
+
+document.getElementById("botaoItens").addEventListener("click", function() {
+
+    avisar("Sistema de itens ainda não implementado.");
+
+});
+
+document.getElementById("botaoEspecial").addEventListener("click", function() {
+
+    avisar("Habilidade especial ainda não implementada.");
+
+});
+
+
+/* =====================================
+   14. ANIMAÇÃO DO PERSONAGEM
+===================================== */
+
+let tempoAndar = 0;
+
+let quadroAndar = 0;
+
+
+function atualizarAnimacao(delta, andando, progressoPulo) {
+
+
+    if (pulando && framesPulo.length > 0) {
+
+        const quadro = Math.min(
+            Math.floor(progressoPulo * framesPulo.length),
+            framesPulo.length - 1
+        );
+
+        trocarSpriteBase(framesPulo[quadro]);
+
+        return;
+
+    }
+
+
+    if (andando && framesAndar.length > 0) {
+
+        tempoAndar += delta;
+
+        if (tempoAndar >= 0.14) {
+
+            tempoAndar = 0;
+
+            quadroAndar++;
+
+            if (quadroAndar >= framesAndar.length) {
+
+                quadroAndar = 0;
+
+            }
+
+        }
+
+        trocarSpriteBase(framesAndar[quadroAndar]);
+
+        return;
+
+    }
+
+
+    tempoAndar = 0;
+
+    quadroAndar = 0;
+
+    if (imagensCarregadas[sprites.parado]) {
+
+        trocarSpriteBase(sprites.parado);
+
+    } else if (framesAndar.length > 0) {
+
+        trocarSpriteBase(framesAndar[0]);
+
+    }
+
+}
+
+
+/* =====================================
+   15. LOOP PRINCIPAL DO JOGO
+===================================== */
+
+let jogoAtivo = false;
+
+let ultimoTempo = 0;
+
+let olhandoParaEsquerda = false;
+
+
+function atualizarJogo(tempoAtual) {
+
+
+    const delta = Math.min(
+        (tempoAtual - ultimoTempo) / 1000,
+        0.05
+    );
+
+    ultimoTempo = tempoAtual;
+
+
+    // MOVIMENTAÇÃO HORIZONTAL.
+
+    let dx = 0;
+
+
+    if (teclas["a"]) dx -= 1;
+
+    if (teclas["d"]) dx += 1;
+
+
+    dx += joystickX;
+
+    dx = limitar(dx, -1, 1);
+
+
+    const andando = Math.abs(dx) > 0.05;
+
+
+    // Atualiza posição horizontal.
+
+    x += dx * VELOCIDADE * delta;
+
+
+    const limiteX = arena.clientWidth - personagem.offsetWidth;
+
+    x = limitar(x, 0, limiteX);
+
+
+    // Direção do personagem.
+
+    if (dx < -0.05) {
+
+        olhandoParaEsquerda = true;
+
+    }
+
+    if (dx > 0.05) {
+
+        olhandoParaEsquerda = false;
+
+    }
+
+
+    // AGACHAR COM S.
+
+    const agachado = Boolean(teclas["s"]);
+
+    const espelhar = olhandoParaEsquerda ? "scaleX(-1)" : "scaleX(1)";
+
+    const escalaAgachado = agachado ? " scaleY(0.78)" : "";
+
+    personagem.style.transform = espelhar + escalaAgachado;
+
+
+    // PULO.
+
+    let deslocamentoPulo = 0;
+
+    let progressoPulo = 0;
+
+
+    if (pulando) {
+
+        tempoPulo += delta;
+
+        progressoPulo = limitar(
+            tempoPulo / DURACAO_PULO,
+            0,
+            1
+        );
+
+
+        deslocamentoPulo =
+            Math.sin(progressoPulo * Math.PI) * ALTURA_PULO;
+
+
+        if (tempoPulo >= DURACAO_PULO) {
+
+            pulando = false;
+
+            tempoPulo = 0;
+
+            deslocamentoPulo = 0;
+
+            progressoPulo = 0;
+
+        }
+
+    }
+
+
+    // CHÃO DA ARENA.
+
+    const posicaoDoChao =
+        arena.clientHeight
+        - personagem.offsetHeight
+        - CHAO_RECUO;
+
+
+    const posicaoVisualY = limitar(
+        posicaoDoChao - deslocamentoPulo,
+        0,
+        arena.clientHeight - personagem.offsetHeight
+    );
+
+
+    personagem.style.left = x + "px";
+
+    personagem.style.top = posicaoVisualY + "px";
+
+
+    // Atualiza os sprites.
+
+    atualizarAnimacao(delta, andando, progressoPulo);
+
+
+    // Continua o jogo.
+
+    requestAnimationFrame(atualizarJogo);
+
+}
+
+
+/* =====================================
+   16. COMEÇAR O JOGO
+===================================== */
+
+let loopIniciado = false;
+
+
+jogar.addEventListener("click", function() {
+
+
+    if (!spritesProntos) {
+
+        avisar("Os sprites ainda estão carregando!");
+
+        return;
+
+    }
+
+
+    menu.style.display = "none";
+
+    telaArena.style.display = "block";
+
+
+    jogoAtivo = true;
+
+
+    x = Math.min(
+        100,
+        arena.clientWidth - personagem.offsetWidth
+    );
+
+
+    const posicaoDoChao =
+        arena.clientHeight
+        - personagem.offsetHeight
+        - CHAO_RECUO;
+
+
+    personagem.style.left = x + "px";
+
+    personagem.style.top = posicaoDoChao + "px";
+
+
+    if (!loopIniciado) {
+
+        loopIniciado = true;
+
+        ultimoTempo = performance.now();
+
+        requestAnimationFrame(atualizarJogo);
+
+    }
+
+
+    if (framesAtaque.length === 0) {
+
+        avisar("Não encontrei os sprites PNG de ataque. Confira os nomes!");
+
+    } else if (framesAtaque.length < 4) {
+
+        avisar("Só encontrei " + framesAtaque.length + " sprites de ataque.");
+
+    }
+
+});
+
+
+carregarTodosOsSprites();
+
+</script>
+
+</body>
+</html>
